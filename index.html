@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CryptoOracle Pro – AI Pump/Dump Predictor</title>
+  <meta name="description" content="Advanced crypto trading signal bot with multi-timeframe analysis, candlestick patterns, whale detection, and AI-powered pump/dump predictions for Binance USDT Futures." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial@0.1.1/dist/chartjs-chart-financial.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.3.1/dist/chartjs-adapter-luxon.umd.min.js"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Background -->
+  <div class="bg-grid"></div>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">⚡</div>
+        <div>
+          <div class="logo-title">CryptoOracle <span class="logo-pro">PRO</span></div>
+          <div class="logo-sub">AI-Powered Binance Futures Predictor</div>
+        </div>
+      </div>
+      <div class="header-status">
+        <div class="live-dot"></div>
+        <span class="live-label">LIVE BINANCE DATA</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Search Bar -->
+  <section class="search-section">
+    <div class="search-container">
+      <div class="search-label">ENTER COIN SYMBOL</div>
+      <div class="search-row">
+        <div style="position:relative;flex:1">
+          <div class="search-input-wrap">
+            <span class="search-icon">🔍</span>
+            <input id="symbolInput" type="text" placeholder="e.g. BTC, ETH, SOL, DOGE..." autocomplete="off" spellcheck="false" />
+            <span class="search-suffix">USDT</span>
+          </div>
+          <div id="coinDropdown" class="coin-dropdown hidden"></div>
+        </div>
+        <button id="analyzeBtn" class="analyze-btn">
+          <span class="btn-text">ANALYZE</span>
+          <span class="btn-icon">→</span>
+        </button>
+      </div>
+      <div class="popular-coins">
+        <span class="popular-label">Quick:</span>
+        <button class="quick-btn" data-coin="BTC">BTC</button>
+        <button class="quick-btn" data-coin="ETH">ETH</button>
+        <button class="quick-btn" data-coin="SOL">SOL</button>
+        <button class="quick-btn" data-coin="BNB">BNB</button>
+        <button class="quick-btn" data-coin="DOGE">DOGE</button>
+        <button class="quick-btn" data-coin="XRP">XRP</button>
+        <button class="quick-btn" data-coin="PEPE">PEPE</button>
+        <button class="quick-btn" data-coin="WIF">WIF</button>
+      </div>
+      <!-- USER SETTINGS -->
+      <div class="settings-bar">
+        <div class="setting-group">
+          <label class="setting-label">⚙️ RISK LEVEL</label>
+          <div class="setting-btns" id="riskBtns">
+            <button class="s-btn" data-val="low">🟢 Low</button>
+            <button class="s-btn active" data-val="medium">🟡 Medium</button>
+            <button class="s-btn" data-val="high">🔴 High</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <label class="setting-label">📋 STRATEGY</label>
+          <div class="setting-btns" id="stratBtns">
+            <button class="s-btn" data-val="scalping">⚡ Scalping</button>
+            <button class="s-btn active" data-val="intraday">📊 Intraday</button>
+            <button class="s-btn" data-val="swing">🌊 Swing</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MARKET SCANNER -->
+  <section class="scanner-section" id="scannerSection">
+    <div class="scanner-inner">
+      <div class="scanner-header">
+        <div class="scanner-title">🔥 MARKET SCANNER</div>
+        <div class="scanner-tabs">
+          <button class="sc-tab active" data-tab="picks">🚀 Hot Picks</button>
+          <button class="sc-tab" data-tab="gainers">📈 Top Gainers</button>
+          <button class="sc-tab" data-tab="losers">📉 Top Losers</button>
+          <button class="sc-tab" data-tab="gems">💎 Gem Finder</button>
+          <button class="sc-tab" data-tab="trending">📱 Trending</button>
+        </div>
+        <button class="scan-refresh-btn" id="scanRefreshBtn">🔄 Scan Now</button>
+      </div>
+      <div class="scanner-status" id="scannerStatus">Scanning 200+ coins...</div>
+      <div class="scanner-grid" id="scannerGrid">
+        <div class="scan-loading">⏳ Loading market data...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!--  📰 REAL-TIME CRYPTO NEWS FEED                               -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <section class="news-section" id="newsSection">
+    <div class="news-inner">
+      <div class="news-header">
+        <div class="news-title">📰 REAL-TIME CRYPTO NEWS</div>
+        <div class="news-tabs">
+          <button class="news-tab active" data-ntab="all">🌐 All News</button>
+          <button class="news-tab" data-ntab="bullish">🟢 Bullish</button>
+          <button class="news-tab" data-ntab="bearish">🔴 Bearish</button>
+          <button class="news-tab" data-ntab="important">⭐ Important</button>
+        </div>
+        <button class="news-refresh-btn" id="newsRefreshBtn">🔄 Refresh News</button>
+      </div>
+      <div class="news-status" id="newsStatus">Fetching latest crypto news from 200+ sources...</div>
+      <!-- NEWS ALERT BANNER -->
+      <div class="news-alert hidden" id="newsAlert">
+        <div class="na-icon">📢</div>
+        <div class="na-body">
+          <div class="na-title" id="naTitle">BREAKING NEWS</div>
+          <div class="na-desc" id="naDesc">–</div>
+        </div>
+      </div>
+      <!-- NEWS GRID -->
+      <div class="news-grid" id="newsGrid">
+        <div class="scan-loading">📰 Click "Refresh News" to load latest crypto news...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!--  📡 SOCIAL MEDIA SENTIMENT SCANNER                           -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <section class="sentiment-section" id="sentimentSection">
+    <div class="sentiment-inner">
+      <div class="sentiment-header">
+        <div class="sentiment-title">📡 SOCIAL MEDIA SENTIMENT SCANNER</div>
+        <div class="sentiment-tabs">
+          <button class="sent-tab active" data-stab="overview">🌐 Overview</button>
+          <button class="sent-tab" data-stab="twitter">🐦 Twitter/X</button>
+          <button class="sent-tab" data-stab="reddit">🤖 Reddit</button>
+          <button class="sent-tab" data-stab="telegram">✈️ Telegram</button>
+          <button class="sent-tab" data-stab="velocity">📈 Velocity</button>
+        </div>
+        <button class="sent-refresh-btn" id="sentRefreshBtn">🔄 Scan Social</button>
+      </div>
+      <div class="sentiment-status" id="sentimentStatus">Scanning social media channels...</div>
+      <!-- VELOCITY ALERT BANNER -->
+      <div class="velocity-alert hidden" id="velocityAlert">
+        <div class="va-icon">🚨</div>
+        <div class="va-body">
+          <div class="va-title" id="vaTitle">MENTION SPIKE DETECTED</div>
+          <div class="va-desc" id="vaDesc">–</div>
+        </div>
+      </div>
+      <!-- SENTIMENT GRID -->
+      <div class="sentiment-grid" id="sentimentGrid">
+        <div class="scan-loading">📡 Click "Scan Social" to start sentiment analysis...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!--  🐋 WHALE & BIG INVESTOR TRACKER                             -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <section class="whale-tracker-section" id="whaleTrackerSection">
+    <div class="whale-tracker-inner">
+      <div class="whale-tracker-header">
+        <div class="whale-tracker-title">🐋 WHALE & BIG INVESTOR TRACKER</div>
+        <div class="whale-tracker-tabs">
+          <button class="wt-tab active" data-wtab="feed">📢 Live Feed</button>
+          <button class="wt-tab" data-wtab="wallets">👛 Whale Wallets</button>
+          <button class="wt-tab" data-wtab="flow">💹 Exchange Flow</button>
+          <button class="wt-tab" data-wtab="copytrade">📋 Copy Trade</button>
+          <button class="wt-tab" data-wtab="coindetail">🔍 Coin Intel</button>
+        </div>
+        <button class="wt-refresh-btn" id="wtRefreshBtn">🔄 Track Whales</button>
+      </div>
+      <div class="whale-tracker-status" id="whaleTrackerStatus">Monitoring whale wallets across chains...</div>
+      <!-- WHALE ALERT BANNER -->
+      <div class="whale-big-alert hidden" id="whaleBigAlert">
+        <div class="wba-icon">🐋</div>
+        <div class="wba-body">
+          <div class="wba-title" id="wbaTitle">–</div>
+          <div class="wba-desc" id="wbaDesc">–</div>
+        </div>
+        <div class="wba-action" id="wbaAction">VIEW</div>
+      </div>
+      <!-- COIN INPUT for coin detail tab -->
+      <div class="wt-coin-input-wrap hidden" id="wtCoinInputWrap">
+        <div class="wt-coin-label">🔍 ENTER COIN TO VIEW WHALE INTEL</div>
+        <div class="wt-coin-row">
+          <input id="wtCoinInput" type="text" placeholder="e.g. SIREN, JCT, BTC..." autocomplete="off" spellcheck="false" />
+          <button id="wtCoinSearchBtn" class="wt-coin-search-btn">SEARCH</button>
+        </div>
+      </div>
+      <!-- WHALE TRACKER GRID -->
+      <div class="whale-tracker-grid" id="whaleTrackerGrid">
+        <div class="scan-loading">🐋 Click "Track Whales" to start monitoring...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Loading Screen -->
+  <div id="loadingScreen" class="loading-screen hidden">
+    <div class="loading-inner">
+      <div class="loading-ring"></div>
+      <div class="loading-text">Fetching Market Data...</div>
+      <div class="loading-sub" id="loadingStep">Connecting to Binance API</div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard -->
+  <main id="dashboard" class="dashboard hidden">
+    <!-- Coin Header -->
+    <div class="coin-header">
+      <div class="coin-info">
+        <div class="coin-symbol" id="coinSymbol">BTCUSDT</div>
+        <div class="coin-price-row">
+          <div class="coin-price" id="coinPrice">$0.00</div>
+          <div class="live-price-badge">⚡ LIVE</div>
+        </div>
+        <div class="coin-change" id="coinChange">+0.00%</div>
+      </div>
+      <div class="coin-stats">
+        <div class="stat-item">
+          <span class="stat-label">24H HIGH</span>
+          <span class="stat-value" id="stat24hHigh">-</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">24H LOW</span>
+          <span class="stat-value" id="stat24hLow">-</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">24H VOLUME</span>
+          <span class="stat-value" id="stat24hVol">-</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">FUNDING RATE</span>
+          <span class="stat-value" id="statFunding">-</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">OPEN INTEREST</span>
+          <span class="stat-value" id="statOI">-</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sudden Move Alert -->
+    <div class="sudden-alert hidden" id="suddenAlert">
+      <div class="sa-icon" id="saIcon">⚠️</div>
+      <div class="sa-body">
+        <div class="sa-title" id="saTitle">–</div>
+        <div class="sa-desc" id="saDesc">–</div>
+      </div>
+    </div>
+
+    <!-- Trend Banner -->
+    <div class="trend-banner" id="trendBanner">
+      <div class="tb-item" id="tbTrend"><span class="tb-icon">📈</span><span id="tbTrendLabel">TREND: –</span></div>
+      <div class="tb-item" id="tbStruct"><span class="tb-icon">🏗️</span><span id="tbStructLabel">STRUCTURE: –</span></div>
+      <div class="tb-item" id="tbWyckoff"><span class="tb-icon">📚</span><span id="tbWyckoffLabel">PHASE: –</span></div>
+      <div class="tb-item" id="tbMood"><span class="tb-icon">🧠</span><span id="tbMoodLabel">MOOD: –</span></div>
+      <div class="tb-item" id="tbBreakout"><span class="tb-icon">⚡</span><span id="tbBreakoutLabel">BREAKOUT: –</span></div>
+    </div>
+
+    <!-- MASTER SIGNAL -->
+    <div class="master-signal-wrap">
+      <div class="master-signal" id="masterSignal">
+        <div class="signal-glow"></div>
+        <div class="signal-label">MASTER SIGNAL</div>
+        <div class="signal-verdict" id="signalVerdict">–</div>
+        <div class="signal-confidence" id="signalConfidence">Confidence: –</div>
+        <div class="confluence-bar" id="confluenceBar"></div>
+        <div class="signal-reason" id="signalReason">Analyzing...</div>
+      </div>
+      <div class="signal-meters">
+        <div class="meter-item">
+          <div class="meter-label">BULL POWER</div>
+          <div class="meter-bar-wrap"><div class="meter-bar bull-bar" id="bullBar" style="width:0%"></div></div>
+          <div class="meter-val" id="bullVal">0%</div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-label">BEAR POWER</div>
+          <div class="meter-bar-wrap"><div class="meter-bar bear-bar" id="bearBar" style="width:0%"></div></div>
+          <div class="meter-val" id="bearVal">0%</div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-label">WHALE ACTIVITY</div>
+          <div class="meter-bar-wrap"><div class="meter-bar whale-bar" id="whaleBar" style="width:0%"></div></div>
+          <div class="meter-val" id="whaleVal">0%</div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-label">FEAR / GREED</div>
+          <div class="meter-bar-wrap"><div class="meter-bar fg-bar" id="fgBar" style="width:0%"></div></div>
+          <div class="meter-val" id="fgVal">–</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🔮 FUTURE PRICE PREDICTION -->
+    <div class="future-pred-section">
+      <div class="fp-section-header">
+        <div class="fp-title">🔮 FUTURE PRICE PREDICTION</div>
+        <div class="fp-subtitle">10-Factor AI Confluence Engine • Wyckoff • Smart Money • Psychology</div>
+      </div>
+
+      <!-- Direction Banner -->
+      <div class="fp-direction" id="fpDirection">
+        <div class="fp-dir-icon" id="fpDirIcon">⏳</div>
+        <div class="fp-dir-text">
+          <div class="fp-dir-label" id="fpDirLabel">Analyzing...</div>
+          <div class="fp-dir-conf" id="fpDirConf">Confidence: –</div>
+        </div>
+      </div>
+
+      <!-- Price Targets Grid -->
+      <div class="fp-targets">
+        <div class="fp-target-card">
+          <div class="fp-tf">⏱️ 1 HOUR</div>
+          <div class="fp-price" id="fp1hPrice">–</div>
+          <div class="fp-move" id="fp1hMove">–</div>
+          <div class="fp-conf-bar"><div class="fp-conf-fill" id="fp1hConf"></div></div>
+          <div class="fp-conf-val" id="fp1hConfVal">–</div>
+        </div>
+        <div class="fp-target-card">
+          <div class="fp-tf">⏱️ 4 HOURS</div>
+          <div class="fp-price" id="fp4hPrice">–</div>
+          <div class="fp-move" id="fp4hMove">–</div>
+          <div class="fp-conf-bar"><div class="fp-conf-fill" id="fp4hConf"></div></div>
+          <div class="fp-conf-val" id="fp4hConfVal">–</div>
+        </div>
+        <div class="fp-target-card">
+          <div class="fp-tf">⏱️ 8 HOURS</div>
+          <div class="fp-price" id="fp8hPrice">–</div>
+          <div class="fp-move" id="fp8hMove">–</div>
+          <div class="fp-conf-bar"><div class="fp-conf-fill" id="fp8hConf"></div></div>
+          <div class="fp-conf-val" id="fp8hConfVal">–</div>
+        </div>
+      </div>
+
+      <!-- Stop Loss & Risk -->
+      <div class="fp-risk-bar">
+        <div class="fp-risk-item"><span class="fp-risk-label">🛡️ STOP LOSS</span><span class="fp-risk-val sl" id="fpSL">–</span></div>
+        <div class="fp-risk-item"><span class="fp-risk-label">📐 RISK:REWARD</span><span class="fp-risk-val" id="fpRR">–</span></div>
+      </div>
+
+      <!-- 10-Factor Confluence -->
+      <div class="fp-conf-section">
+        <div class="fp-conf-title">📊 10-FACTOR CONFLUENCE ANALYSIS</div>
+        <div class="fp-conf-summary" id="fpConfSummary">–</div>
+        <div class="fp-confluence" id="fpConfluence"></div>
+      </div>
+
+      <!-- Trading Psychology -->
+      <div class="fp-psych-section">
+        <div class="fp-conf-title">🧠 TRADING PSYCHOLOGY — Trading in the Zone</div>
+        <div id="fpPsychology"></div>
+      </div>
+
+      <!-- Reasoning -->
+      <div class="fp-reasons-section">
+        <div class="fp-conf-title">📝 PREDICTION REASONING</div>
+        <div id="fpReasons"></div>
+      </div>
+    </div>
+
+    <!-- MAIN TRADING CHART -->
+    <div class="main-chart-section">
+      <div class="mc-header">
+        <div class="mc-title">📊 LIVE CHART</div>
+        <div class="mc-intervals" id="intervalBtns">
+          <button class="iv-btn active" data-iv="1m">1m</button>
+          <button class="iv-btn" data-iv="5m">5m</button>
+          <button class="iv-btn" data-iv="15m">15m</button>
+          <button class="iv-btn" data-iv="30m">30m</button>
+          <button class="iv-btn" data-iv="1h">1h</button>
+          <button class="iv-btn" data-iv="4h">4h</button>
+        </div>
+        <div class="mc-ohlc" id="mcOHLC">O: – H: – L: – C: –</div>
+        <div class="mc-vol" id="mcVol">Vol: –</div>
+      </div>
+      <div class="mc-prediction" id="mcPrediction">⏳ Predicting next candle...</div>
+      <div class="mc-canvas-wrap" id="mainChartWrap"></div>
+    </div>
+
+    <!-- Timeframe Analysis Grid -->
+    <div class="tf-grid">
+      <!-- 1 Minute -->
+      <div class="tf-card" id="tfCard1m">
+        <div class="tf-header">
+          <span class="tf-badge">1M</span>
+          <span class="tf-signal-tag" id="tfSignal1m">–</span>
+        </div>
+        <div class="next-candle" id="nextCandle1m">⏳ Predicting next candle...</div>
+        <div class="tf-chart-wrap"><canvas id="chart1m"></canvas></div>
+        <div class="tf-indicators" id="tfInd1m"></div>
+        <div class="tf-verdict" id="tfVerdict1m">
+          <div class="tf-verdict-icon" id="tfIcon1m">⏳</div>
+          <div class="tf-verdict-text" id="tfText1m">Loading...</div>
+        </div>
+      </div>
+      <!-- 15 Minutes -->
+      <div class="tf-card" id="tfCard15m">
+        <div class="tf-header">
+          <span class="tf-badge">15M</span>
+          <span class="tf-signal-tag" id="tfSignal15m">–</span>
+        </div>
+        <div class="next-candle" id="nextCandle15m">⏳ Predicting next candle...</div>
+        <div class="tf-chart-wrap"><canvas id="chart15m"></canvas></div>
+        <div class="tf-indicators" id="tfInd15m"></div>
+        <div class="tf-verdict" id="tfVerdict15m">
+          <div class="tf-verdict-icon" id="tfIcon15m">⏳</div>
+          <div class="tf-verdict-text" id="tfText15m">Loading...</div>
+        </div>
+      </div>
+      <!-- 1 Hour -->
+      <div class="tf-card" id="tfCard1h">
+        <div class="tf-header">
+          <span class="tf-badge">1H</span>
+          <span class="tf-signal-tag" id="tfSignal1h">–</span>
+        </div>
+        <div class="next-candle" id="nextCandle1h">⏳ Predicting next candle...</div>
+        <div class="tf-chart-wrap"><canvas id="chart1h"></canvas></div>
+        <div class="tf-indicators" id="tfInd1h"></div>
+        <div class="tf-verdict" id="tfVerdict1h">
+          <div class="tf-verdict-icon" id="tfIcon1h">⏳</div>
+          <div class="tf-verdict-text" id="tfText1h">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detailed Analysis Panels -->
+    <div class="analysis-grid">
+      <!-- Trend Structure -->
+      <div class="analysis-card">
+        <div class="analysis-title">📈 Trend Structure &amp; Market Bias</div>
+        <div id="trendPanel" class="trend-panel"></div>
+      </div>
+      <!-- SMC -->
+      <div class="analysis-card">
+        <div class="analysis-title">💡 Smart Money Concepts (SMC)</div>
+        <div id="smcPanel" class="smc-panel"></div>
+      </div>
+      <!-- Volume Analysis -->
+      <div class="analysis-card">
+        <div class="analysis-title">📊 Volume &amp; Divergence Analysis</div>
+        <div id="volumePanel" class="indicator-panel"></div>
+      </div>
+      <!-- Candlestick Patterns -->
+      <div class="analysis-card">
+        <div class="analysis-title">🕯️ Candlestick Patterns</div>
+        <div id="patternList" class="pattern-list"></div>
+      </div>
+      <!-- Whale & Smart Money -->
+      <div class="analysis-card">
+        <div class="analysis-title">🐳 Whale &amp; Order Flow</div>
+        <div id="whalePanel" class="whale-panel"></div>
+      </div>
+      <!-- Trade Entry -->
+      <div class="analysis-card">
+        <div class="analysis-title">🎯 Trade Setup</div>
+        <div id="tradeSetup" class="trade-setup"></div>
+      </div>
+      <!-- Liquidity Heatmap -->
+      <div class="analysis-card">
+        <div class="analysis-title">🔥 Liquidity Heatmap</div>
+        <div id="liquidityPanel" class="liquidity-panel"></div>
+      </div>
+      <!-- Exhaustion Detection -->
+      <div class="analysis-card">
+        <div class="analysis-title">💥 Pump/Dump Exhaustion</div>
+        <div id="exhaustionPanel" class="smc-panel"></div>
+      </div>
+    </div>
+
+    <!-- ═══ 🧠 SMART ENTRY ADVISOR — Social + Technical Intelligence ═══ -->
+    <div class="smart-entry-section">
+      <div class="se-header">
+        <div class="se-title">🧠 SMART ENTRY ADVISOR</div>
+        <div class="se-subtitle">Social Signal Intelligence × Technical Patterns × Crowd Psychology</div>
+      </div>
+
+      <!-- ENTRY VERDICT BANNER -->
+      <div class="se-verdict" id="seVerdict">
+        <div class="se-verdict-icon" id="seVerdictIcon">⏳</div>
+        <div class="se-verdict-body">
+          <div class="se-verdict-label" id="seVerdictLabel">Analyzing...</div>
+          <div class="se-verdict-reason" id="seVerdictReason">Combining social buzz + whale activity + technical patterns...</div>
+        </div>
+        <div class="se-verdict-score" id="seVerdictScore">–</div>
+      </div>
+
+      <!-- 4-PILLAR INTELLIGENCE GRID -->
+      <div class="se-pillars">
+        <div class="se-pillar" id="sePillarSocial">
+          <div class="se-pillar-icon">📱</div>
+          <div class="se-pillar-title">SOCIAL BUZZ</div>
+          <div class="se-pillar-score" id="seSocialScore">–</div>
+          <div class="se-pillar-detail" id="seSocialDetail">Twitter, Reddit, Telegram signals</div>
+          <div class="se-pillar-bar"><div class="se-pillar-fill social-fill" id="seSocialBar"></div></div>
+        </div>
+        <div class="se-pillar" id="sePillarWhale">
+          <div class="se-pillar-icon">🐋</div>
+          <div class="se-pillar-title">WHALE ACTIVITY</div>
+          <div class="se-pillar-score" id="seWhaleScore">–</div>
+          <div class="se-pillar-detail" id="seWhaleDetail">Big investor buy/sell flow</div>
+          <div class="se-pillar-bar"><div class="se-pillar-fill whale-fill" id="seWhaleBar"></div></div>
+        </div>
+        <div class="se-pillar" id="sePillarPattern">
+          <div class="se-pillar-icon">📊</div>
+          <div class="se-pillar-title">PATTERN MATCH</div>
+          <div class="se-pillar-score" id="sePatternScore">–</div>
+          <div class="se-pillar-detail" id="sePatternDetail">Candlestick + chart patterns</div>
+          <div class="se-pillar-bar"><div class="se-pillar-fill pattern-fill" id="sePatternBar"></div></div>
+        </div>
+        <div class="se-pillar" id="sePillarCrowd">
+          <div class="se-pillar-icon">🧠</div>
+          <div class="se-pillar-title">CROWD PSYCHOLOGY</div>
+          <div class="se-pillar-score" id="seCrowdScore">–</div>
+          <div class="se-pillar-detail" id="seCrowdDetail">Fear/Greed + herd behavior</div>
+          <div class="se-pillar-bar"><div class="se-pillar-fill crowd-fill" id="seCrowdBar"></div></div>
+        </div>
+      </div>
+
+      <!-- SOCIAL SIGNAL TIMELINE — How Social Buzz Drives Price -->
+      <div class="se-timeline-section">
+        <div class="se-section-title">📱 SOCIAL SIGNAL SEQUENCE — How Buzz Drives Price</div>
+        <div class="se-timeline" id="seTimeline"></div>
+      </div>
+
+      <!-- CROWD PSYCHOLOGY EXPLAINED -->
+      <div class="se-crowd-section">
+        <div class="se-section-title">🧠 CROWD PSYCHOLOGY — What The Herd Is Thinking</div>
+        <div class="se-crowd-grid" id="seCrowdGrid"></div>
+      </div>
+
+      <!-- ENTRY CHECKLIST -->
+      <div class="se-checklist-section">
+        <div class="se-section-title">✅ ENTRY CHECKLIST — Should You Invest Now?</div>
+        <div class="se-checklist" id="seChecklist"></div>
+        <div class="se-action" id="seAction"></div>
+      </div>
+    </div>
+
+    <!-- ═══ 📡 SOCIAL MEDIA BUZZ (Coin-Specific) ═══ -->
+    <div class="coin-social-section">
+      <div class="coin-social-header">
+        <div class="coin-social-title">📡 SOCIAL MEDIA BUZZ</div>
+        <div class="coin-social-sub" id="coinSocialSub">Search a coin to see social activity</div>
+      </div>
+      <div class="coin-social-sentiment" id="coinSentimentBar"></div>
+      <div class="coin-social-grid" id="coinSocialGrid">
+        <div class="scan-loading">Analyzing social media...</div>
+      </div>
+    </div>
+
+    <!-- ═══ 🐋 LIVE BIG INVESTOR TRADES (DexScreener Style) ═══ -->
+    <div class="live-trades-section">
+      <div class="live-trades-header">
+        <div class="live-trades-title">🐋 LIVE BIG INVESTOR TRADES</div>
+        <div class="live-trades-sub" id="liveTradesSub">Real-time whale transactions – DexScreener style</div>
+        <div class="live-trades-badge"><div class="live-dot"></div> LIVE</div>
+      </div>
+      <div class="live-trades-stats" id="liveTradesStats"></div>
+      <div class="live-trades-feed" id="liveTradesFeed">
+        <div class="scan-loading">Tracking whale wallets...</div>
+      </div>
+    </div>
+
+    <!-- Signal Log -->
+    <div class="signal-log-wrap">
+      <div class="analysis-title">📝 Signal Reasoning Log</div>
+      <div id="signalLog" class="signal-log"></div>
+    </div>
+
+    <!-- Refresh -->
+    <div class="refresh-bar">
+      <button id="refreshBtn" class="refresh-btn">🔄 Refresh Now</button>
+      <div class="refresh-interval-group">
+        <span class="refresh-interval-label">AUTO-REFRESH:</span>
+        <div class="refresh-interval-btns" id="refreshIntervalBtns">
+          <button class="ri-btn active" data-interval="0">OFF</button>
+          <button class="ri-btn" data-interval="300000">5 min</button>
+          <button class="ri-btn" data-interval="900000">15 min</button>
+          <button class="ri-btn" data-interval="3600000">1 hour</button>
+        </div>
+      </div>
+      <span class="refresh-note">⚡ Live price via WebSocket</span>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div>⚠️ This tool is for educational purposes only. Not financial advice. Crypto trading carries significant risk.</div>
+    <div>CryptoOracle PRO • Powered by Binance Public API</div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script src="additions.js"></script>
+</body>
+</html>
